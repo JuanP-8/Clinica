@@ -12,23 +12,23 @@ public class ReporteAtencionesPanel extends ReporteBasePanel {
 
     private static final int COLUMNA_SUBTOTAL = 5; //indice de la columna Subtotal que devuelve ReporteDAO.atenciones
 
-    private final JTextField txtDesde = new JTextField();
-    private final JTextField txtHasta = new JTextField();
+    private final SelectorFecha selDesde = new SelectorFecha();
+    private final SelectorFecha selHasta = new SelectorFecha();
     private final JTextField txtPaciente = new JTextField();
 
     private final ReporteDAO dao = new ReporteDAO();
 
     public ReporteAtencionesPanel() {
-        agregarFiltro("Desde (AAAA-MM-DD):", txtDesde);
-        agregarFiltro("Hasta (AAAA-MM-DD):", txtHasta);
+        agregarFiltro("Desde:", selDesde);
+        agregarFiltro("Hasta:", selHasta);
         agregarFiltro("Paciente (nombre):", txtPaciente);
     }
 
     //prepara filtros y regresa la consulta como Callable para correrla en SwingWorker
     @Override
     protected Callable<ResultadoTabla> prepararConsulta() {
-        LocalDate desde = leerFecha(txtDesde, "Desde");
-        LocalDate hasta = leerFecha(txtHasta, "Hasta");
+        LocalDate desde = leerFecha(selDesde, "Desde");
+        LocalDate hasta = leerFecha(selHasta, "Hasta");
         validarRango(desde, hasta);
         String paciente = textoONulo(txtPaciente);
 
@@ -63,8 +63,8 @@ public class ReporteAtencionesPanel extends ReporteBasePanel {
 
     @Override
     protected void limpiarFiltros() {
-        txtDesde.setText("");
-        txtHasta.setText("");
+        selDesde.limpiar();
+        selHasta.limpiar();
         txtPaciente.setText("");
     }
 }

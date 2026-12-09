@@ -11,7 +11,7 @@ public class PacientePanel extends FormularioPanel {
 
     private final JTextField txtNombre = new JTextField(22);
     private final JTextField txtApellidos = new JTextField(22);
-    private final JTextField txtFechaNacimiento = new JTextField(22);
+    private final SelectorFecha selFechaNacimiento = new SelectorFecha();
     private final JTextField txtTelefono = new JTextField(22);
     private final JTextField txtEmail = new JTextField(22);
     private final PacienteDAO dao = new PacienteDAO();
@@ -21,7 +21,7 @@ public class PacientePanel extends FormularioPanel {
 
         agregarFila("Nombre * (máx. 50):", txtNombre);
         agregarFila("Apellidos * (máx. 50):", txtApellidos);
-        agregarFila("Fecha Nacimiento * (AAAA-MM-DD):", txtFechaNacimiento);
+        agregarFila("Fecha Nacimiento *:", selFechaNacimiento);
         agregarFila("Teléfono * (máx. 15):", txtTelefono);
         agregarFila("Email (opcional, máx. 100):", txtEmail);
         agregarBotones("Guardar Paciente", this::guardar, this::limpiar);
@@ -30,7 +30,7 @@ public class PacientePanel extends FormularioPanel {
     private void guardar() {
         String nombre = txtNombre.getText().trim();
         String apellidos = txtApellidos.getText().trim();
-        String fechaTexto = txtFechaNacimiento.getText().trim();
+        String fechaTexto = selFechaNacimiento.getTexto();
         String telefono = txtTelefono.getText().trim();
         String email = txtEmail.getText().trim();
 
@@ -52,9 +52,9 @@ public class PacientePanel extends FormularioPanel {
         //LocalDate.parse usa formato ISO estricto y rechaza fechas inexistentes (ej. 30 de feb)
         LocalDate fechaNac;
         try {
-            fechaNac = LocalDate.parse(fechaTexto);
+            fechaNac = selFechaNacimiento.getFecha();
         } catch (DateTimeParseException ex) {
-            advertir("Fecha inválida. Use el formato AAAA-MM-DD con una fecha real del calendario (ej. 1995-12-31).");
+            advertir("Fecha inválida. Use el calendario o el formato AAAA-MM-DD (ej. 1995-12-31).");
             return;
         }
 
@@ -77,7 +77,7 @@ public class PacientePanel extends FormularioPanel {
     private void limpiar() {
         txtNombre.setText("");
         txtApellidos.setText("");
-        txtFechaNacimiento.setText("");
+        selFechaNacimiento.limpiar();
         txtTelefono.setText("");
         txtEmail.setText("");
         txtNombre.requestFocus();

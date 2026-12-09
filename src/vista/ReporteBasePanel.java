@@ -166,6 +166,16 @@ public abstract class ReporteBasePanel extends JPanel {
     }
 
     //si el campo esta vacio regresa null para no filtrar; si trae texto valida fecha real AAAA-MM-DD
+    protected LocalDate leerFecha(SelectorFecha campo, String nombre) {
+        try {
+            return campo.getFecha();
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("La fecha '" + nombre
+                    + "' no es válida. Use el calendario o el formato AAAA-MM-DD (ej. 2026-10-25).");
+        }
+    }
+
+    //si el campo esta vacio regresa null para no filtrar; si trae texto valida fecha real AAAA-MM-DD
     protected LocalDate leerFecha(JTextField campo, String nombre) {
         String texto = campo.getText().trim();
         if (texto.isEmpty()) {

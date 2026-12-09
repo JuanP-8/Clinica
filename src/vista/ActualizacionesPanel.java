@@ -37,12 +37,9 @@ import modelo.ServicioMedico;
 
 public class ActualizacionesPanel extends JPanel {
 
-    //misma hora estricta, tope monetario y catalogo de estados que en los paneles de registro
+    //misma hora estricta y tope monetario que en los paneles de registro
     private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
     private static final BigDecimal LIMITE_MONTO = new BigDecimal("100000000");
-    private static final String[] ESTADOS = {
-        "Programada", "Confirmada", "En Espera", "En Consulta", "Finalizada", "Cancelada", "No Asistió"
-    };
 
     private final JTabbedPane pestanas = new JTabbedPane();
     private final ActualizacionDAO dao = new ActualizacionDAO();
@@ -168,20 +165,20 @@ public class ActualizacionesPanel extends JPanel {
         EdicionDialog d = new EdicionDialog(this, "Editar paciente (ID " + id + ")");
         JTextField txtNombre = new JTextField(actual.nombre());
         JTextField txtApellidos = new JTextField(actual.apellidos());
-        JTextField txtFecha = new JTextField(actual.fechaNacimiento().toString());
+        SelectorFecha selFecha = new SelectorFecha(actual.fechaNacimiento());
         JTextField txtTelefono = new JTextField(actual.telefono());
         JTextField txtEmail = new JTextField(actual.email() == null ? "" : actual.email());
 
         d.agregarFila("Nombre * (máx. 50):", txtNombre);
         d.agregarFila("Apellidos * (máx. 50):", txtApellidos);
-        d.agregarFila("Fecha Nacimiento * (AAAA-MM-DD):", txtFecha);
+        d.agregarFila("Fecha Nacimiento *:", selFecha);
         d.agregarFila("Teléfono * (máx. 15):", txtTelefono);
         d.agregarFila("Email (opcional, máx. 100):", txtEmail);
 
         return d.mostrar(() -> {
             String nombre = txtNombre.getText().trim();
             String apellidos = txtApellidos.getText().trim();
-            String fechaTexto = txtFecha.getText().trim();
+            String fechaTexto = selFecha.getTexto();
             String telefono = txtTelefono.getText().trim();
             String email = txtEmail.getText().trim();
 
@@ -200,9 +197,9 @@ public class ActualizacionesPanel extends JPanel {
 
             LocalDate fechaNac;
             try {
-                fechaNac = LocalDate.parse(fechaTexto);
+                fechaNac = selFecha.getFecha();
             } catch (DateTimeParseException ex) {
-                d.advertir("Fecha inválida. Use el formato AAAA-MM-DD con una fecha real del calendario (ej. 1995-12-31).");
+                d.advertir("Fecha inválida. Use el calendario o el formato AAAA-MM-DD (ej. 1995-12-31).");
                 return false;
             }
             if (fechaNac.isAfter(LocalDate.now()) || fechaNac.isBefore(LocalDate.of(1900, 1, 1))) {
@@ -227,7 +224,7 @@ public class ActualizacionesPanel extends JPanel {
             return registroInexistente();
         }
         //las citas en estado Finalizada ya no pueden modificarse
-        if ("Finalizada".equals(actual.estado())) {
+        if (Cita.ESTADO_FINALIZADA.equals(actual.estado())) {
             JOptionPane.showMessageDialog(this, "Las citas en estado Finalizada no se pueden modificar.",
                     "Aviso", JOptionPane.WARNING_MESSAGE);
             return false;
@@ -239,9 +236,10 @@ public class ActualizacionesPanel extends JPanel {
         EdicionDialog d = new EdicionDialog(this, "Editar cita (ID " + id + ")");
         JComboBox<Opcion> cmbPaciente = new JComboBox<>(pacientes.toArray(new Opcion[0]));
         JComboBox<Opcion> cmbMedico = new JComboBox<>(medicos.toArray(new Opcion[0]));
-        JTextField txtFecha = new JTextField(actual.fecha().toString());
+        SelectorFecha selFecha = new SelectorFecha(actual.fecha());
         JTextField txtHora = new JTextField(actual.hora().format(FORMATO_HORA));
-        JComboBox<String> cmbEstado = new JComboBox<>(ESTADOS);
+        // Evita ofrecer Finalizada si la cita actual esta Cancelada o No Asistio
+        JComboBox<String> cmbEstado = new JComboBox<>(Cita.estadosPermitidosDesde(actual.estado()));
         JTextField txtMotivo = new JTextField(actual.motivo());
 
         //posiciona los combos con los valores actuales de la cita
@@ -251,13 +249,13 @@ public class ActualizacionesPanel extends JPanel {
 
         d.agregarFila("Paciente *:", cmbPaciente);
         d.agregarFila("Médico *:", cmbMedico);
-        d.agregarFila("Fecha * (AAAA-MM-DD):", txtFecha);
+        d.agregarFila("Fecha *:", selFecha);
         d.agregarFila("Hora * (HH:mm):", txtHora);
         d.agregarFila("Estado *:", cmbEstado);
         d.agregarFila("Motivo * (máx. 200):", txtMotivo);
 
         return d.mostrar(() -> {
-            String fechaTexto = txtFecha.getText().trim();
+            String fechaTexto = selFecha.getTexto();
             String horaTexto = txtHora.getText().trim();
             String motivo = txtMotivo.getText().trim();
 
@@ -272,9 +270,9 @@ public class ActualizacionesPanel extends JPanel {
 
             LocalDate fecha;
             try {
-                fecha = LocalDate.parse(fechaTexto);
+                fecha = selFecha.getFecha();
             } catch (DateTimeParseException ex) {
-                d.advertir("Fecha inválida. Use el formato AAAA-MM-DD con una fecha real del calendario (ej. 2026-12-01).");
+                d.advertir("Fecha inválida. Use el calendario o el formato AAAA-MM-DD (ej. 2026-12-01).");
                 return false;
             }
 
@@ -293,11 +291,32 @@ public class ActualizacionesPanel extends JPanel {
 
             String estado = (String) cmbEstado.getSelectedItem();
 
+            // Si intenta marcar como Finalizada: valida estado de origen, fecha no futura y pide confirmacion
+            if (Cita.ESTADO_FINALIZADA.equals(estado)) {
+                if (!Cita.esEstadoActivo(actual.estado())) {
+                    d.advertir("No se puede marcar como Finalizada una cita Cancelada o en estado No Asistió.");
+                    return false;
+                }
+                if (!Cita.puedeFinalizarse(actual.estado(), fecha, LocalDate.now())) {
+                    d.advertir("No se puede marcar como Finalizada una cita con fecha futura.");
+                    return false;
+                }
+                int opcion = JOptionPane.showConfirmDialog(
+                        d,
+                        "Al marcar la cita como Finalizada ya no podrá modificarse ni agregarle detalles de atención.\n¿Desea continuar?",
+                        "Confirmar finalización",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE);
+                if (opcion != JOptionPane.YES_OPTION) {
+                    return false;
+                }
+            }
+
             // La regla "no en el pasado" solo se exige si el usuario cambió fecha, hora o estado;
             // así se puede corregir, por ejemplo, el motivo de una cita que ya venció.
             boolean cambioAgenda = !fecha.equals(actual.fecha()) || !hora.equals(actual.hora())
                     || !estado.equals(actual.estado());
-            if (cambioAgenda && requiereHorarioNoPasado(estado)) {
+            if (cambioAgenda && Cita.esEstadoActivo(estado)) {
                 if (fecha.isBefore(LocalDate.now())) {
                     d.advertir("La fecha de una cita en estado Programada, Confirmada, En Espera o En Consulta no puede ser anterior a hoy.");
                     return false;
@@ -313,7 +332,7 @@ public class ActualizacionesPanel extends JPanel {
 
             //verifica conflictos de horario de medico y paciente excluyendo esta cita cuando esta activa
             try {
-                boolean activa = !"Cancelada".equals(estado) && !"No Asistió".equals(estado);
+                boolean activa = Cita.ocupaHorario(estado);
                 if (activa && dao.existeConflictoDeHorario(id, medico.id(), fecha, hora)) {
                     d.advertir("El médico ya tiene otra cita en esa fecha y hora.");
                     return false;
@@ -562,13 +581,5 @@ public class ActualizacionesPanel extends JPanel {
             }
         }
         combo.setSelectedIndex(-1);
-    }
-
-    //estados operativos que exigen fecha y hora igual o posterior al momento actual
-    private static boolean requiereHorarioNoPasado(String estado) {
-        return "Programada".equals(estado)
-                || "Confirmada".equals(estado)
-                || "En Espera".equals(estado)
-                || "En Consulta".equals(estado);
     }
 }

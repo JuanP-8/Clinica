@@ -6,7 +6,6 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.concurrent.Callable;
 import javax.swing.JComboBox;
-import javax.swing.JTextField;
 import modelo.Opcion;
 import modelo.ResultadoTabla;
 
@@ -18,8 +17,8 @@ public class ReporteCitasPanel extends ReporteBasePanel {
         TODOS_LOS_ESTADOS, "Programada", "Confirmada", "En Espera", "En Consulta", "Finalizada", "Cancelada", "No Asistió"
     };
 
-    private final JTextField txtDesde = new JTextField();
-    private final JTextField txtHasta = new JTextField();
+    private final SelectorFecha selDesde = new SelectorFecha();
+    private final SelectorFecha selHasta = new SelectorFecha();
     private final JComboBox<String> cmbEstado = new JComboBox<>(ESTADOS);
     private final JComboBox<Opcion> cmbMedico = new JComboBox<>();
 
@@ -29,8 +28,8 @@ public class ReporteCitasPanel extends ReporteBasePanel {
     public ReporteCitasPanel() {
         cmbMedico.addItem(TODOS_LOS_MEDICOS);
 
-        agregarFiltro("Desde (AAAA-MM-DD):", txtDesde);
-        agregarFiltro("Hasta (AAAA-MM-DD):", txtHasta);
+        agregarFiltro("Desde:", selDesde);
+        agregarFiltro("Hasta:", selHasta);
         agregarFiltro("Estado:", cmbEstado);
         agregarFiltro("Médico:", cmbMedico);
     }
@@ -74,8 +73,8 @@ public class ReporteCitasPanel extends ReporteBasePanel {
     //indice 0 o id 0 equivalen a "todos" y se mandan como null para no filtrar en SQL
     @Override
     protected Callable<ResultadoTabla> prepararConsulta() {
-        LocalDate desde = leerFecha(txtDesde, "Desde");
-        LocalDate hasta = leerFecha(txtHasta, "Hasta");
+        LocalDate desde = leerFecha(selDesde, "Desde");
+        LocalDate hasta = leerFecha(selHasta, "Hasta");
         validarRango(desde, hasta);
 
         String estado = cmbEstado.getSelectedIndex() <= 0 ? null : (String) cmbEstado.getSelectedItem();
@@ -87,8 +86,8 @@ public class ReporteCitasPanel extends ReporteBasePanel {
 
     @Override
     protected void limpiarFiltros() {
-        txtDesde.setText("");
-        txtHasta.setText("");
+        selDesde.limpiar();
+        selHasta.limpiar();
         cmbEstado.setSelectedIndex(0);
         cmbMedico.setSelectedItem(TODOS_LOS_MEDICOS);
     }
