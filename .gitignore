@@ -1,0 +1,34 @@
+# Carpetas de compilación y distribución
+build/
+dist/
+out/
+
+# Archivos compilados y empaquetados de Java (se conservan las librerías en lib/)
+*.class
+*.jar
+*.war
+*.ear
+!lib/*.jar
+
+# NetBeans (configuración privada de tu máquina)
+nbproject/private/
+
+# IntelliJ IDEA (configuración privada de tu máquina)
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/dataSources/
+.idea/dataSources.local.xml
+.idea/sqlDataSources.xml
+.idea/httpRequests/
+.idea/markdown.xml
+.idea/queries/
+*.iws
+
+# Logs y archivos del sistema operativo
+*.log
+hs_err_pid*
+Thumbs.db
+Desktop.ini
+.DS_Store
